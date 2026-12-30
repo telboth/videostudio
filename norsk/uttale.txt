@@ -1,0 +1,17 @@
+# Uttale for de norske stemmene. Ett ord per linje: ordet = slik det skal uttales
+# Endelser som -en, -er og -ene følger med av seg selv. Tekstingen viser alltid ordet slik du skrev det.
+laptop = læpptåpp
+cloud = klæud
+dashboard = dæsjbårdd
+Outlook = autlokk
+Teams = tims
+online = ånnlain
+ChatGPT = tsjætt je pe te
+GitHub = gitthøbb
+Python = paiton
+login = lågginn
+server = sørver
+backup = bækkøpp
+SharePoint = sjerpåint
+Copilot = kåopailåt
+Azure = æsjør

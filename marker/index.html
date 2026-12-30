@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0}#w{position:relative;user-select:none;cursor:crosshair;touch-action:none}img{width:100%;display:block;border-radius:6px}#b{position:absolute;border:3px solid #FFC83D;border-radius:6px;box-sizing:border-box;display:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}</style>
+<div id="w"><img id="i" draggable="false" alt="Skjermbilde. Dra med musen for å markere et område."><div id="b"></div></div>
+<script>
+// Lets the user draw one rectangle on a picture. Returns [left, top, width, height] as shares of the picture.
+const w=document.getElementById("w"),i=document.getElementById("i"),b=document.getElementById("b");let start=null,box=null;
+const send=(type,data)=>parent.postMessage({isStreamlitMessage:true,type,...data},"*");
+const size=()=>send("streamlit:setFrameHeight",{height:w.offsetHeight+2});
+const show=()=>{b.style.display=box?"block":"none";if(box)["left","top","width","height"].forEach((k,n)=>b.style[k]=box[n]*100+"%")};
+const at=e=>{const r=w.getBoundingClientRect(),c=v=>Math.min(1,Math.max(0,v));return[c((e.clientX-r.left)/r.width),c((e.clientY-r.top)/r.height)]};
+addEventListener("message",e=>{if(e.data.type!=="streamlit:render")return;const a=e.data.args;if(i.src!==a.src)i.src=a.src;if(!start){box=a.box;show()}size()});
+i.onload=size;addEventListener("resize",size);
+w.onpointerdown=e=>{start=at(e);w.setPointerCapture(e.pointerId)};
+w.onpointermove=e=>{if(!start)return;const p=at(e);box=[Math.min(p[0],start[0]),Math.min(p[1],start[1]),Math.abs(p[0]-start[0]),Math.abs(p[1]-start[1])];show()};
+w.onpointerup=()=>{if(!start)return;start=null;if(box&&box[2]>.02&&box[3]>.02)send("streamlit:setComponentValue",{value:box.map(v=>Math.round(v*1000)/1000),dataType:"json"})};
+send("streamlit:componentReady",{apiVersion:1});
+</script>

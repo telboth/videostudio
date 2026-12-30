@@ -1,0 +1,30 @@
+{
+ "no_magnus": {
+  "title": "Magnus, norsk mann",
+  "file": "magnus.wav",
+  "text": "Nesten alle har tatt i bruk AI. Så hvorfor melder så få om betydelig effekt?",
+  "replaces": "no_lars",
+  "pace": 132
+ },
+ "no_henrik": {
+  "title": "Henrik, norsk mann",
+  "file": "henrik.wav",
+  "text": "Nesten alle har tatt i bruk AI. Så hvorfor melder så få om betydelig effekt?",
+  "replaces": null,
+  "pace": 138
+ },
+ "no_nora": {
+  "title": "Nora, norsk kvinne",
+  "file": "nora.wav",
+  "text": "Nesten alle har tatt i bruk AI. Så hvorfor melder så få om betydelig effekt?",
+  "replaces": "no_ingrid",
+  "pace": 135
+ },
+ "no_maja": {
+  "title": "Maja, norsk kvinne",
+  "file": "maja.wav",
+  "text": "Nesten alle har tatt i bruk AI. Så hvorfor melder så få om betydelig effekt?",
+  "replaces": null,
+  "pace": 133
+ }
+}

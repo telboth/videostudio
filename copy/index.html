@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0}button{width:100%;box-sizing:border-box;padding:.6rem 1rem;border:0;border-radius:.5rem;background:var(--c,#c43a4b);color:#fff;font:500 1rem "Source Sans",sans-serif;cursor:pointer}button:hover{filter:brightness(.92)}button:focus-visible{outline:3px solid #0006;outline-offset:-3px}button:disabled{background:#0000;color:#8a8a8a;border:1px solid #ccc;cursor:not-allowed}</style>
+<button id="b"></button>
+<script>
+// One button that copies a text to the clipboard.
+const b=document.getElementById("b");let a={},timer;
+const send=(type,data)=>parent.postMessage({isStreamlitMessage:true,type,...data},"*");
+const idle=()=>{b.textContent=a.label;b.disabled=!!a.disabled};
+addEventListener("message",e=>{if(e.data.type!=="streamlit:render")return;a=e.data.args;if(e.data.theme)b.style.setProperty("--c",e.data.theme.primaryColor);clearTimeout(timer);idle();send("streamlit:setFrameHeight",{height:b.offsetHeight+4})});
+function old(){const t=document.createElement("textarea");t.value=a.text;document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();return ok}
+b.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(a.text)}catch{ok=old()}b.textContent=ok?a.done:a.failed;b.focus();timer=setTimeout(idle,4000)};
+send("streamlit:componentReady",{apiVersion:1});
+</script>

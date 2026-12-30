@@ -1,0 +1,23 @@
+# Alt er utelatt, bortsett fra filene under. Slik havner aldri videoer, dokumenter, opptak eller egne stemmer på GitHub ved et uhell.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/*.py
+!/start.bat
+!/videostudio.ico
+!/Poppins-ExtraBold.ttf
+!/Poppins-OFL.txt
+!/copy/
+!/marker/
+!/norsk/
+/norsk/*
+!/norsk/uttale.txt
+!/stemmer/
+/stemmer/*
+!/stemmer/stemmer.json
+!/stemmer/magnus.wav
+!/stemmer/henrik.wav
+!/stemmer/nora.wav
+!/stemmer/maja.wav
+__pycache__/
