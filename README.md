@@ -10,6 +10,7 @@ Programmet kjører i nettleseren, men bare lokalt. Skjermbildene er på norsk.
 - Vise noe i Excel, Word eller PowerPoint, der Claude styrer programmet og hvert steg blir et bilde
 - Lage AI-bilder, korte levende scener, figurer og animasjoner i 19 stiler
 - Lese opp med norske og engelske stemmer, med teksting ord for ord
+- Legge til din egen stemme fra et kort opptak, og bruke den på norsk og engelsk
 - Oversette en ferdig video til det andre språket
 
 ## Hva du trenger
@@ -78,7 +79,7 @@ Move-Item norsk\voices\*.pt norsk
 |---|---|---|---|
 | [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | AI-bilder | ca. 16 GB | Apache 2.0 |
 | [Wan 2.2 TI2V 5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) med [FastWan](https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers) | Levende scener | ca. 24 GB | Apache 2.0 |
-| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | Norske stemmer | ca. 5 GB | Apache 2.0 |
+| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | Norske stemmer, og egne stemmer på begge språk | ca. 5 GB | Apache 2.0 |
 | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) | Engelske stemmer | ca. 0,3 GB | Apache 2.0 |
 | [Canora Norwegian](https://huggingface.co/empiriolabsai/canora-norwegian) | Ordtider på norsk | ca. 0,3 GB | Apache 2.0 |
 
@@ -93,7 +94,9 @@ Bilde- og filmmodellen pakkes til 4 bit når de lastes inn, så de får plass p�
 
 ## Stemmene
 
-Magnus, Henrik, Nora og Maja er laget av VoxCPM2 fra en skriftlig beskrivelse. De er ikke opptak av virkelige personer. Vil du bruke din egen stemme, legger du en lydfil på 10 til 30 sekunder i `stemmer` og en ny post i `stemmer/stemmer.json`. Bruk aldri andres stemme uten samtykke.
+Magnus, Henrik, Nora og Maja er laget av VoxCPM2 fra en skriftlig beskrivelse. De er ikke opptak av virkelige personer.
+
+Din egen stemme legger du til i programmet, under «3. Stemme». Les inn en kort tekst eller last opp en lydfil på 20 til 30 sekunder. Stemmen kan brukes i både norske og engelske videoer. Opptaket blir liggende på PC-en, i `stemmer`, og er utelatt fra Git. Bruk aldri andres stemme uten samtykke.
 
 ## Filene
 

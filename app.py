@@ -7,7 +7,7 @@ import streamlit as st, streamlit.components.v1 as components, yaml
 from PIL import Image, ImageDraw
 import filmer, norsktale, slides, stiler, writer, om
 from stiler import MOTIF, OTHER, SIMPLE, STYLES
-from media import is_video, probe
+from media import find_ffmpeg, is_video, probe
 
 ROOT = pathlib.Path(__file__).resolve().parent
 TYPES = {"image": "AI-bilde", "file": "Skjermbilde eller opptak", "points": "Punktliste", "flow": "Flytdiagram"}
@@ -16,6 +16,7 @@ VOICES = {"am_fenrir": "Fenrir, amerikansk mann", "am_michael": "Michael, amerik
           "af_heart": "Heart, amerikansk kvinne", "af_bella": "Bella, amerikansk kvinne", "af_nicole": "Nicole, amerikansk kvinne", "af_sarah": "Sarah, amerikansk kvinne",
           "af_kore": "Kore, amerikansk kvinne", "af_aoede": "Aoede, amerikansk kvinne", "bm_george": "George, britisk mann", "bm_fable": "Fable, britisk mann",
           "bf_emma": "Emma, britisk kvinne", "bf_isabella": "Isabella, britisk kvinne"}
+VOICES |= norsktale.english()        # own voices also read English
 NORSK = norsktale.titles()          # the new voices, or Ingrid and Lars when those are not installed
 LANGUAGES = {"en": "Engelsk", "no": "Norsk"} if (ROOT / "norsk" / "canora-norwegian.pth").exists() else {"en": "Engelsk"}
 language = lambda voice: "no" if voice.startswith("no_") else "en"
@@ -24,6 +25,9 @@ def with_voice(voice, name):
     usual = lambda n: 1.0 if n in norsktale.voices() else 0.95
     if voice.get("speed") == usual(voice["name"]): voice["speed"] = usual(name)
     voice["name"] = name
+def counterpart(name, tongue):
+    """An own voice follows along to the other language. The others are replaced by the first voice in that language."""
+    voices = NORSK if tongue == "no" else VOICES; same = norsktale.twin(name, tongue); return same if same in voices else next(iter(voices))
 SAMPLES = {"en": "Welcome! In this short video, I will show you three simple steps. Are you ready? Let's get started.",
            "no": "Velkommen! I denne korte videoen viser jeg deg tre enkle steg. Er du klar? Da setter vi i gang."}
 OWN, STYLE = "Egen stil", STYLES["Flat illustrasjon"]
@@ -329,7 +333,7 @@ class Jobs:
             try:
                 env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "HF_HUB_DISABLE_SYMLINKS_WARNING": "1"}
                 extra = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
-                command = [str(CONTROL_PYTHON), "styr.py", "opptak", str(ROOT / self.now[0] / "opptak" / "request.json")] if self.now[1] == "opptak" else [str(norsktale.PYTHON), "norsktale.py", "samples", "voices/request.json"] if self.now[1] == "norsk" else [str(VOICE_PYTHON), "samples.py", "voices/request.json"] if self.now[1] == "samples" else [str(IMAGE_PYTHON), "image.py", "--batch", "styles/request.json"] if self.now[1] == "styles" else [sys.executable, "run.py", self.now[0], *([self.now[1]] if self.now[1] != "video" else [])]
+                command = [str(CONTROL_PYTHON), "styr.py", "opptak", str(ROOT / self.now[0] / "opptak" / "request.json")] if self.now[1] == "opptak" else [str(norsktale.PYTHON), "norsktale.py", "samples", "voices/request-norsk.json"] if self.now[1] == "norsk" else [str(VOICE_PYTHON), "samples.py", "voices/request.json"] if self.now[1] == "samples" else [str(IMAGE_PYTHON), "image.py", "--batch", "styles/request.json"] if self.now[1] == "styles" else [sys.executable, "run.py", self.now[0], *([self.now[1]] if self.now[1] != "video" else [])]
                 self.process = subprocess.Popen(command, cwd=ROOT, env=env,
                                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", **extra)
                 for line in self.process.stdout: self.log.append(line.rstrip()); del self.log[:-400]
@@ -495,12 +499,12 @@ def animate(i):
 
 def translate(target):
     """Makes the video in the other language as a video of its own. AI pictures and living scenes are copied, so they are not made again."""
-    before = {s["id"]: dict(s) for s in v["scenes"]}; voices = NORSK if target == "no" else VOICES; chosen = v["voice"]["name"] if language(v["voice"]["name"]) == target else next(iter(voices))
+    before = {s["id"]: dict(s) for s in v["scenes"]}; chosen = v["voice"]["name"] if language(v["voice"]["name"]) == target else counterpart(v["voice"]["name"], target)
     old, new = v["name"], v["name"]; ending = f"-{TONGUE[target]}"
     if not re.search(ending + r"(-\d+)?$", old):                     # otherwise an earlier try stopped halfway, and this is the copy
         base = re.sub(r"-(norsk|engelsk)(-\d+)?$", "", old) + ending; new, n = base, 2
         while (ROOT / new).exists(): new, n = f"{base}-{n}", n + 1
-        if language(v["voice"]["name"]) == target: with_voice(v["voice"], next(iter(VOICES if target == "no" else NORSK)))      # the original gets a voice that fits its text
+        if language(v["voice"]["name"]) == target: with_voice(v["voice"], counterpart(v["voice"]["name"], "en" if target == "no" else "no"))      # the original gets a voice that fits its text
         save(v); (ROOT / new).mkdir()
         for p in (ROOT / old).iterdir():
             if p.is_file() and not p.name.startswith("script"): shutil.copy2(p, ROOT / new / p.name)
@@ -650,7 +654,7 @@ with tab_script:
     before = language(v["voice"]["name"]); lang = before
     if len(LANGUAGES) > 1 or before == "no": lang = b.radio("Språk i videoen", ["en", "no"], ["en", "no"].index(before), format_func={"en": "Engelsk", "no": "Norsk"}.get, horizontal=True, key=key("lang"))
     voices = NORSK if lang == "no" else VOICES
-    if lang != before: with_voice(v["voice"], next(iter(voices)))
+    if lang != before: with_voice(v["voice"], counterpart(v["voice"]["name"], lang))
     v["format"] = c.radio("Format", list(FORMATS), list(FORMATS).index(v["format"]), format_func=FORMATS.get, horizontal=True, key=key("format"))
 
 with top:
@@ -659,7 +663,7 @@ with top:
     st.caption(f"{len(v['scenes'])} scener, {words} ord, omtrent {round(words / (norsktale.pace(v['voice']['name']) * v['voice']['speed']) * 60 + len(v['scenes']) * v['voice']['gap'])} sekunder. Endringer lagres automatisk.")
     style_name = next((n for n, x in STYLES.items() if x == v["style"]), OWN)
     written, login = spoken(v["scenes"]), claude_ready(st.session_state.get("claude-turn", 0)); clash = bool(written and written != lang)
-    def match_voice(): with_voice(v["voice"], next(iter(NORSK if written == "no" else VOICES))); st.session_state.rev += 1; save(v)
+    def match_voice(): with_voice(v["voice"], counterpart(v["voice"]["name"], written)); st.session_state.rev += 1; save(v)
     if clash and not W.busy(v["name"]):
         with st.container(border=True):
             st.warning(f"Manuset er på {TONGUE[written]}, men stemmen er {TONGUE[lang]}. Film kan ikke lages før de stemmer overens.", icon=":material/translate:")
@@ -988,6 +992,52 @@ def choose(voice): with_voice(v["voice"], voice); st.session_state[key("voice", 
 def setting(where, name, widget): where[name] = st.session_state.get(widget, where[name])      # saved before the page is drawn, so every tab sees the new value
 def chosen_voice(): with_voice(v["voice"], st.session_state.get(key("voice", lang), v["voice"]["name"])); st.session_state.pop(key("speed", lang), None)
 
+READ_ALOUD = {"no": ("Hei! Nå leser jeg inn en prøve av stemmen min. I går gikk jeg en tur langs fjorden, og været skiftet hele veien. Først skinte sola, så kom det en kjølig bris og litt regn. "
+              "Har du noen gang lagt merke til hvor stille det blir like før regnet begynner? Etterpå kjøpte jeg kaffe og et stykke eplekake, og satte meg ved vinduet for å se på båtene. Det var en ganske god dag."),
+              "en": ("Hi! I am recording a sample of my voice. Yesterday I went for a walk along the harbour, and the weather changed all the way. First the sun was shining, then came a chilly breeze and a little rain. "
+                     "Have you ever noticed how quiet it gets just before the rain begins? Afterwards I bought a coffee and a piece of apple cake, and sat by the window to watch the boats. It was quite a good day.")}
+
+def plain(text): return re.sub(r"([\\`*_\[\]<>#$:])", r"\\\1", text)
+def voice_of(name):
+    try: return ((yaml.safe_load((ROOT / name / "script.yaml").read_text(encoding="utf-8")) or {}).get("voice") or {}).get("name")
+    except (OSError, yaml.YAMLError, AttributeError): return None
+
+@st.cache_data(max_entries=5, show_spinner="Gjør opptaket klart")
+def prepared(sound): return norsktale.prepare(sound)
+
+def drop_voice(name):
+    title = norsktale.owned().get(name, {}).get("title", name)
+    if v["voice"]["name"] in (name, norsktale.twin(name, "en")): with_voice(v["voice"], next(iter(NORSK if language(v["voice"]["name"]) == "no" else VOICES))); st.session_state.rev += 1; save(v)
+    norsktale.drop(name); st.session_state["voice-note"] = f"«{title}» er slettet."
+
+def add_voice(busy):
+    """Records or uploads a sample of a voice, and makes it one of the voices in both languages."""
+    turn = st.session_state.get("voice-turn", 0)                     # new fields after each voice
+    with st.container(border=True):
+        way = st.radio("Hvordan vil du gi en stemmeprøve?", ["Les inn nå", "Last opp en lydfil"], horizontal=True, key=f"voice-way-{turn}")
+        if way == "Les inn nå":
+            st.caption("Trykk på mikrofonen og les teksten rolig, slik du vil at stemmen skal høres ut. Sitt i et stille rom. Det tar omtrent 25 sekunder.")
+            tongue = st.radio("Les på", ["no", "en"], ["no", "en"].index(lang), format_func={"no": "Norsk", "en": "Engelsk"}.get, horizontal=True, key=f"voice-tongue-{turn}-{lang}", help="Stemmen kan brukes på begge språk uansett. Den låter trolig best på språket du leser inn. Får den norsk aksent på engelsk, kan du legge til en egen engelsk utgave.")
+            st.info(READ_ALOUD[tongue])
+            given = st.audio_input("Opptak", sample_rate=48000, key=f"voice-mic-{turn}")
+        else: given = st.file_uploader("Lydfil med én person som snakker, uten musikk. 20 til 30 sekunder er best.", ["wav", "mp3", "m4a", "flac", "ogg"], key=f"voice-file-{turn}")
+        wav = None
+        if given:
+            find_ffmpeg(); wav, seconds, advice, wrong = prepared(given.getvalue())
+            if wrong: st.error(wrong)
+            else:
+                st.caption(f"Slik blir prøven, {seconds:.0f} sekunder:"); st.audio(wav, format="audio/wav")
+                for x in advice: st.warning(x)
+        title = " ".join(st.text_input("Navn på stemmen", max_chars=30, placeholder="For eksempel: Kari", key=f"voice-title-{turn}").replace(",", " ").split())
+        taken = title.lower() in {t.split(",")[0].lower() for t in NORSK.values()}
+        if taken: st.error("Navnet er allerede i bruk.")
+        agreed = st.checkbox("Dette er min egen stemme, eller personen har sagt ja til at stemmen kopieres og brukes i videoer.", key=f"voice-yes-{turn}")
+        lack = "Les inn eller last opp en prøve først" if not wav else "Gi stemmen et navn" if not title else "Velg et annet navn" if taken else "Bekreft at stemmen kan brukes" if not agreed else "Vent til lydprøvene er ferdige" if busy else None
+        if st.button(lack or "Legg til stemmen", type="primary", icon=":material/person_add:", disabled=bool(lack), key=f"voice-add-{turn}"):
+            st.session_state["new-voice"] = norsktale.add(title, wav); st.session_state["voice-turn"] = turn + 1; st.session_state["voice-done"] = True
+            st.session_state["voice-note"] = f"«{title}» er lagt til. En lydprøve lages nå og kommer under «Hør og sammenlign», der du også kan velge stemmen."; st.rerun()
+        st.caption("Opptaket blir liggende på PC-en og sendes ikke til Claude.")
+
 @st.cache_data(ttl=30, show_spinner=False)
 def open_windows(turn):
     """[{id, title, program}], or None when the list cannot be made."""
@@ -1065,7 +1115,7 @@ def try_out(word, sentence, spellings):
     voice = v["voice"]; (ROOT / "voices").mkdir(exist_ok=True); tries = st.session_state.setdefault(key("tries", word), {})
     for x in spellings: tries[x] = ROOT / "voices" / f"uttale-{hashlib.sha1(json.dumps([voice['name'], voice['speed'], sentence, word, x]).encode()).hexdigest()[:12]}.wav"
     if jobs_ := [{"voice": voice["name"], "file": str(tries[x]), "own": {word: x}} for x in spellings if not tries[x].exists()]:
-        (ROOT / "voices" / "request.json").write_text(json.dumps({"text": sentence, "speed": voice["speed"], "jobs": jobs_}), encoding="utf-8"); J.add(v["name"], "norsk"); time.sleep(0.2)
+        (ROOT / "voices" / "request-norsk.json").write_text(json.dumps({"text": sentence, "speed": voice["speed"], "jobs": jobs_}), encoding="utf-8"); J.add(v["name"], "norsk"); time.sleep(0.2)
 
 def pronounce(film):
     """Corrects how a word is said: choose it, hear suggestions, use one, make the film again."""
@@ -1123,17 +1173,34 @@ with tab_voice:
     if absent and st.button("Lag lydprøver av " + ("begge stemmene" if len(voices) == 2 else "alle stemmene"), type="primary", icon=":material/graphic_eq:", disabled=not text.strip() or busy, help=f"Bruker tempoet du har valgt over: {speed}"):
         (ROOT / "voices").mkdir(exist_ok=True)
         for old in sorted((ROOT / "voices").glob("*.wav"), key=lambda p: p.stat().st_mtime)[:-100]: old.unlink(missing_ok=True)      # keeps the newest
-        request = {"text": text.strip(), "speed": speed, "jobs": [{"voice": n, "file": str(clips[n])} for n in absent]}
-        (ROOT / "voices" / "request.json").write_text(json.dumps(request), encoding="utf-8"); J.add(v["name"], "norsk" if lang == "no" and norsktale.voices() else "samples"); time.sleep(0.2)
+        ours = norsktale.voices()
+        for mode, file, those in (("samples", "request.json", [n for n in absent if n not in ours]), ("norsk", "request-norsk.json", [n for n in absent if n in ours])):      # two models, one after the other
+            if those: (ROOT / "voices" / file).write_text(json.dumps({"text": text.strip(), "speed": speed, "jobs": [{"voice": n, "file": str(clips[n])} for n in those]}), encoding="utf-8"); J.add(v["name"], mode)
+        time.sleep(0.2)
     status("voice")
     if J.last and J.last["job"][1] in ("samples", "norsk") and not J.last["ok"] and not J.last["stopped"]:
         st.error("Lydprøvene ble ikke ferdige."); st.expander("Detaljer").code("\n".join(J.last["log"][-40:]), language=None)
+    if (new := st.session_state.get("new-voice")) and (new := norsktale.twin(new, lang)) in absent and text.strip() and not busy:      # a voice that was just added is heard at once
+        st.session_state.pop("new-voice"); (ROOT / "voices").mkdir(exist_ok=True)
+        (ROOT / "voices" / "request-norsk.json").write_text(json.dumps({"text": text.strip(), "speed": speed, "jobs": [{"voice": new, "file": str(clips[new])}]}), encoding="utf-8"); J.add(v["name"], "norsk"); time.sleep(0.2); st.rerun()
     if len(absent) < len(clips):
         cols = st.columns(3)
         for n, (name, clip) in enumerate((x for x in clips.items() if x[1].exists())):
             with cols[n % 3].container(border=True):
                 chosen = name == v["voice"]["name"]; st.markdown(f"**{voices[name]}**"); st.audio(clip.read_bytes(), format="audio/wav")
                 st.button("Valgt" if chosen else "Velg denne", key=key("choose", name), on_click=choose, args=(name,), disabled=chosen, icon=":material/check:" if chosen else None, width="stretch")
+
+    if norsktale.voices():
+        st.subheader("Egne stemmer", anchor=False); st.caption("Egne stemmer kan brukes i både norske og engelske videoer.")
+        if said := st.session_state.pop("voice-note", None): st.success(said)
+        if st.session_state.pop("voice-done", False): st.session_state["add-voice"] = False
+        if st.toggle("Legg til en stemme", key="add-voice"): add_voice(busy)
+        for n, x in norsktale.owned().items():
+            a, b = st.columns([5, 1.2], vertical_alignment="center"); a.markdown(f"**{plain(x['title'])}**")
+            with b.popover("Slett", icon=":material/delete:", width="stretch"):
+                both = (n, norsktale.twin(n, "en")); using = [m for m in names if (v["voice"]["name"] if m == v["name"] else voice_of(m)) in both]
+                st.write("Opptaket og lydprøvene slettes for godt. Ferdige filmer beholder stemmen." + (f" {len(using)} {'video' if len(using) == 1 else 'videoer'} bruker den. Neste gang de lages, brukes Magnus på norsk og Fenrir på engelsk." if using else ""))
+                st.button("Ja, slett stemmen", key=f"drop-{n}", type="primary", disabled=bool(J.now or J.queue), help="Vent til jobbene er ferdige." if J.now or J.queue else None, on_click=drop_voice, args=(n,))
 
 def restyle(name): v["style"] = STYLES[name]
 def own_style():

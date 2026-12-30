@@ -8,7 +8,7 @@ GB = 1e9                                                             # as on the
 MODELS = (
     ("FLUX.2 klein 4B", "Lager AI-bilder", "Black Forest Labs", "4 milliarder", ["models--black-forest-labs--FLUX.2-klein-4B"], 16, "Apache 2.0"),
     ("Wan 2.2 TI2V 5B, FastWan", "Gjør bilder om til levende scener", "Wan-AI og FastVideo", "5 milliarder", ["models--Wan-AI--Wan2.2-TI2V-5B-Diffusers", "models--FastVideo--FastWan2.2-TI2V-5B-FullAttn-Diffusers"], 24, "Apache 2.0"),
-    ("VoxCPM2", "Norske stemmer", "OpenBMB", "2 milliarder", ["models--openbmb--VoxCPM2"], 5, "Apache 2.0"),
+    ("VoxCPM2", "Norske stemmer, og egne stemmer på begge språk", "OpenBMB", "2 milliarder", ["models--openbmb--VoxCPM2"], 5, "Apache 2.0"),
     ("Kokoro", "Engelske stemmer", "hexgrad", "82 millioner", ["models--hexgrad--Kokoro-82M"], 0.3, "Apache 2.0"),
     ("Canora Norwegian", "Finner når hvert norske ord blir sagt, til tekstingen", "EmpirioLabs.ai, bygget på Kokoro", "82 millioner", [ROOT / "norsk"], 0.3, "Apache 2.0"),
 )

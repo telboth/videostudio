@@ -15,11 +15,18 @@ SR, made = KOKORO, {}
 if new:                                                              # already read aloud by norsktale.py
     made = json.load(open(out / "tale.json", encoding="utf-8")); SR = sf.info(out / "tale" / next(iter(made.values()))).samplerate
 
+def whole(words, end):
+    """Kokoro sometimes leaves out a time in English. The neighbours decide it."""
+    for n, w in enumerate(words):
+        if w["start"] is None: w["start"] = words[n - 1]["end"] if n else 0.0
+        if w["end"] is None: w["end"] = next((x["start"] for x in words[n + 1:] if x["start"] is not None), end)
+    return words
+
 def read(beat):
     if not new: return speaker.say(beat["voice"], name, speed)
     a, _ = sf.read(out / "tale" / made[beat["id"]], dtype="float32")
     try:
-        guide, words = speaker.say(beat["voice"], "no_lars", 1.0); loud = np.where(np.abs(guide) > 0.012)[0]; i, j = max(0, loud[0] - 480), min(len(guide), loud[-1] + 1200)
+        guide, words = speaker.say(beat["voice"], "no_lars" if name.startswith("no_") else "am_fenrir", 1.0); words = whole(words, len(guide) / KOKORO); loud = np.where(np.abs(guide) > 0.012)[0]; i, j = max(0, loud[0] - 480), min(len(guide), loud[-1] + 1200)
         words = [{**w, "start": max(0, w["start"] - i / KOKORO), "end": max(0, w["end"] - i / KOKORO)} for w in words]
         return a, timing.carry(words, guide[i:j], KOKORO, a, SR)
     except (SystemExit, Exception) as e:
